@@ -5,6 +5,7 @@ gcc="12.2.0"
 autoconf="2.69"
 autoconf_gcc="2.69"
 automake="1.15.1"
+packages="kwrx/aplus-packages"
 
 function required {
     echo -n "Checking for $1..."
@@ -41,7 +42,6 @@ required gcc
 required g++
 required strip
 required nproc
-required git
 required $2-gcc
 required $2-g++
 
@@ -205,20 +205,10 @@ pushd tmp/src/gcc-$gcc
 popd
 
 # C Library
-die git clone --depth 1 https://github.com/kwrx/aplus-musl tmp/src/aplus-musl
-pushd tmp/src/aplus-musl
-    mkdir -p build
-    pushd build
-        die ../configure --prefix= --host=$TOOLCHAIN_TARGET --disable-shared --enable-static
-        die make -j$(nproc)
-        die make -j$(nproc) DESTDIR=$PREFIX/$TOOLCHAIN_TARGET install
-    popd
-    for ldso in $PREFIX/$TOOLCHAIN_TARGET/lib/ld-musl-*.so.1; do
-        if [ -L $ldso ]; then
-            die ln -sfn libc.so $ldso
-        fi
-    done
-popd
+die wget -q -P tmp/src https://github.com/$packages/releases/latest/download/musl.tar.xz
+mkdir -p tmp/src/musl
+die tar -xJf tmp/src/musl.tar.xz -C tmp/src/musl
+die cp -R tmp/src/musl/usr/. $PREFIX/$TOOLCHAIN_TARGET/
 
 # Libgcc
 pushd tmp/src/gcc-$gcc
